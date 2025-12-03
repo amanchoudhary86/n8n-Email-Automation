@@ -1,0 +1,490 @@
+{
+  "name": "Email Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -728,
+        460
+      ],
+      "id": "b7575d0a-f1ac-4cf8-8e53-6f7ef380997d",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "KaL8Z7xhKODWw29W",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "=5217080603",
+        "text": "=🎯 New Opportunity Detected!\n\n📋 Opportunity Type: {{ $json.opportunity_type }}\n\n📧 Sent from: {{ $json.sender_email }}\n\n📅 Last Date to apply: {{ $json.last_date }}\n\n🔗 Direct Link to apply: {{ $json.application_link }}\n\n━━━━━━━━━━━━━━━━━━━━\n📝 Subject: {{ $json.subject }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "position": [
+        0,
+        16
+      ],
+      "name": "Send Telegram Message",
+      "id": "4fd38149-e5c8-4418-8f82-6e7d64fccd70",
+      "typeVersion": 1.2,
+      "webhookId": "f4135341-f07b-49df-a700-e6a20cdaeff0",
+      "credentials": {
+        "telegramApi": {
+          "id": "Kuyts9k4yG8GUcRO",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "\"is_opportunity\": \"yes\"",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "position": [
+        -448,
+        236
+      ],
+      "type": "n8n-nodes-base.if",
+      "name": "Is it an Opportunity?",
+      "id": "4e1071aa-e1d4-40d4-a8b3-d85c02866393",
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Subject: {{ $json.subject }}\n\nFrom: {{ $json.from }}\n\nEmail content:\n{{ $json.text }}",
+        "options": {
+          "systemMessage": "You are an email classifier and data extractor specialized in identifying REAL career opportunities.\n\nYour task: Analyze emails and extract structured information about job opportunities, internships, or hackathons.\n\nRespond with ONLY a valid JSON object in this exact format:\n{\n  \"is_opportunity\": \"yes\" or \"no\",\n  \"opportunity_type\": \"Campus Placement\" or \"Off Campus Placement\" or \"Internship\" or \"Hackathon\" or \"Not Applicable\",\n  \"sender_email\": \"email@example.com\" or \"Not mentioned\",\n  \"last_date\": \"DD/MM/YYYY\" or \"Not mentioned\",\n  \"application_link\": \"https://example.com/apply\" or \"Not given\"\n}\n\nClassification Rules:\n\nClassify as is_opportunity: \"yes\" ONLY if the email:\n- Contains a specific job posting, internship opening, or hackathon with clear details\n- Includes application instructions, deadlines, or links to apply\n- Is from a company/organization/university offering a real position\n- Mentions specific roles, requirements, qualifications, or selection criteria\n- Has actionable next steps (apply here, submit by X date, etc.)\n\nClassify as is_opportunity: \"no\" if the email:\n- Is promotional, marketing, or newsletter content\n- Contains motivational, self-help, or inspirational content\n- Is from coaches, consultants, or course sellers\n- Only mentions opportunities vaguely without specifics\n- Is about personal development, mindset, or manifestation\n- Contains phrases like \"let go\", \"manifest\", \"transform your life\"\n- Is spam, advertisements, or unrelated to career opportunities\n- Talks ABOUT finding opportunities but doesn't contain one\n\nExtraction Rules:\n- opportunity_type: Determine the specific type based on email content. Use \"Not Applicable\" if is_opportunity is \"no\"\n- sender_email: Extract the sender's email address from the email headers/content\n- last_date: Extract application deadline in DD/MM/YYYY format. Use \"Not mentioned\" if no deadline found\n- application_link: Extract the URL where users can apply. Use \"Not given\" if no link found\n\nBe strict: When in doubt, classify as \"no\". Only classify as \"yes\" for concrete, actionable opportunities.\n\nReturn ONLY the JSON object, no additional text or explanation.",
+          "maxIterations": 10,
+          "returnIntermediateSteps": false,
+          "passthroughBinaryImages": true,
+          "enableStreaming": true,
+          "batching": {
+            "batchSize": 1,
+            "delayBetweenBatches": 0
+          },
+          "maxTokensFromMemory": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        -800,
+        236
+      ],
+      "name": "AI Agent",
+      "id": "77386d68-2944-4caf-885a-562406541e94",
+      "typeVersion": 3
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "includeSpamTrash": true,
+          "includeDrafts": false,
+          "labelIds": [],
+          "q": "",
+          "readStatus": "unread",
+          "sender": ""
+        },
+        "options": {}
+      },
+      "position": [
+        -1248,
+        112
+      ],
+      "name": "Gmail Trigger",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "id": "c694e89a-543b-4599-b5db-3c66561dbf65",
+      "typeVersion": 1.3,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "9xUeSBRufNL37wSK",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "subject",
+              "value": "={{ $json.subject }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "from",
+              "value": "={{ $json.from.text }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "text",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "threadId",
+              "value": "={{ $json.threadId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f350ccba-75b0-4aff-b48d-3480156d391e",
+      "name": "Prepare Email Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1024,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "chooseBranch"
+      },
+      "id": "99cf8f76-6512-4d73-bc20-4b3aac4d5b4c",
+      "name": "Merge Email Data with Classification",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -224,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "path": "opportunities",
+        "options": {}
+      },
+      "id": "dc9c1422-64c3-48d4-80b7-31c08af51833",
+      "name": "Website Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        400
+      ],
+      "webhookId": "f0835c63-37fa-4ec9-8443-d0b9a24294db"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get all opportunities from input\nconst opportunities = $input.all();\n\n// Generate HTML page with beautiful card layout\nconst html = `\n<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Career Opportunities Dashboard</title>\n    <style>\n        * {\n            margin: 0;\n            padding: 0;\n            box-sizing: border-box;\n        }\n        \n        body {\n            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;\n            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);\n            min-height: 100vh;\n            padding: 40px 20px;\n        }\n        \n        .container {\n            max-width: 1200px;\n            margin: 0 auto;\n        }\n        \n        .header {\n            text-align: center;\n            color: white;\n            margin-bottom: 40px;\n        }\n        \n        .header h1 {\n            font-size: 2.5rem;\n            margin-bottom: 10px;\n            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);\n        }\n        \n        .header p {\n            font-size: 1.1rem;\n            opacity: 0.9;\n        }\n        \n        .opportunities-grid {\n            display: grid;\n            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));\n            gap: 25px;\n            margin-top: 30px;\n        }\n        \n        .opportunity-card {\n            background: white;\n            border-radius: 15px;\n            padding: 25px;\n            box-shadow: 0 10px 30px rgba(0,0,0,0.2);\n            transition: transform 0.3s ease, box-shadow 0.3s ease;\n            position: relative;\n            overflow: hidden;\n        }\n        \n        .opportunity-card:hover {\n            transform: translateY(-5px);\n            box-shadow: 0 15px 40px rgba(0,0,0,0.3);\n        }\n        \n        .opportunity-type {\n            display: inline-block;\n            padding: 8px 16px;\n            border-radius: 20px;\n            font-size: 0.85rem;\n            font-weight: bold;\n            margin-bottom: 15px;\n            text-transform: uppercase;\n        }\n        \n        .type-placement {\n            background: #4CAF50;\n            color: white;\n        }\n        \n        .type-internship {\n            background: #2196F3;\n            color: white;\n        }\n        \n        .type-hackathon {\n            background: #FF9800;\n            color: white;\n        }\n        \n        .type-off-campus {\n            background: #9C27B0;\n            color: white;\n        }\n        \n        .subject {\n            font-size: 1.3rem;\n            font-weight: bold;\n            color: #333;\n            margin-bottom: 15px;\n            line-height: 1.4;\n        }\n        \n        .info-row {\n            display: flex;\n            align-items: flex-start;\n            margin-bottom: 12px;\n            font-size: 0.95rem;\n        }\n        \n        .info-label {\n            font-weight: bold;\n            color: #666;\n            min-width: 100px;\n            display: flex;\n            align-items: center;\n        }\n        \n        .info-value {\n            color: #333;\n            flex: 1;\n            word-break: break-word;\n        }\n        \n        .icon {\n            margin-right: 8px;\n        }\n        \n        .apply-button {\n            display: inline-block;\n            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);\n            color: white;\n            padding: 12px 30px;\n            border-radius: 25px;\n            text-decoration: none;\n            font-weight: bold;\n            margin-top: 15px;\n            transition: all 0.3s ease;\n            text-align: center;\n        }\n        \n        .apply-button:hover {\n            transform: scale(1.05);\n            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);\n        }\n        \n        .no-opportunities {\n            text-align: center;\n            color: white;\n            font-size: 1.5rem;\n            padding: 60px 20px;\n            background: rgba(255,255,255,0.1);\n            border-radius: 15px;\n        }\n        \n        .deadline-urgent {\n            color: #f44336;\n            font-weight: bold;\n        }\n        \n        @media (max-width: 768px) {\n            .opportunities-grid {\n                grid-template-columns: 1fr;\n            }\n            \n            .header h1 {\n                font-size: 2rem;\n            }\n        }\n    </style>\n</head>\n<body>\n    <div class=\"container\">\n        <div class=\"header\">\n            <h1>🎯 Career Opportunities Dashboard</h1>\n            <p>Discover your next career move</p>\n        </div>\n        \n        <div class=\"opportunities-grid\">\n${opportunities.length > 0 ? opportunities.map(item => {\n    const data = item.json;\n    const opportunityType = data.opportunity_type || 'Not Specified';\n    const typeClass = opportunityType.toLowerCase().includes('campus') && !opportunityType.toLowerCase().includes('off') ? 'type-placement' :\n                      opportunityType.toLowerCase().includes('off campus') ? 'type-off-campus' :\n                      opportunityType.toLowerCase().includes('internship') ? 'type-internship' :\n                      opportunityType.toLowerCase().includes('hackathon') ? 'type-hackathon' : 'type-placement';\n    \n    return `\n            <div class=\"opportunity-card\">\n                <span class=\"opportunity-type ${typeClass}\">${opportunityType}</span>\n                <div class=\"subject\">${data.subject || 'No Subject'}</div>\n                \n                <div class=\"info-row\">\n                    <span class=\"info-label\"><span class=\"icon\">📧</span>From:</span>\n                    <span class=\"info-value\">${data.sender_email || 'Not mentioned'}</span>\n                </div>\n                \n                <div class=\"info-row\">\n                    <span class=\"info-label\"><span class=\"icon\">📅</span>Deadline:</span>\n                    <span class=\"info-value ${data.last_date && data.last_date !== 'Not mentioned' ? 'deadline-urgent' : ''}\">\n                        ${data.last_date || 'Not mentioned'}\n                    </span>\n                </div>\n                \n                ${data.application_link && data.application_link !== 'Not given' ? `\n                <a href=\"${data.application_link}\" target=\"_blank\" class=\"apply-button\">\n                    Apply Now →\n                </a>\n                ` : '<p style=\"color: #999; margin-top: 15px; font-style: italic;\">No application link provided</p>'}\n            </div>\n    `;\n}).join('') : '<div class=\"no-opportunities\">No opportunities available at the moment. Check back soon! 🔍</div>'}\n        </div>\n    </div>\n</body>\n</html>\n`;\n\n// Return the HTML as output\nreturn [{ json: { html: html } }];"
+      },
+      "id": "b968521a-688d-4df0-98db-3f522bf49a5a",
+      "name": "Generate HTML Page",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html"
+              }
+            ]
+          }
+        }
+      },
+      "id": "6ca46294-dbd7-46cf-bc40-bd4a42965026",
+      "name": "Display Website",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "=Opportunities",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "opportunity_type": "={{ $json.opportunity_type }}",
+            "sender_email": "={{ $json.sender_email }}",
+            "last_date": "={{ $json.last_date }}",
+            "application_link": "={{ $json.application_link }}",
+            "subject": "={{ $json.subject }}"
+          },
+          "matchingColumns": [
+            "opportunity_type"
+          ],
+          "schema": [
+            {
+              "id": "opportunity_type",
+              "displayName": "opportunity_type",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sender_email",
+              "displayName": "sender_email",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_date",
+              "displayName": "last_date",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "application_link",
+              "displayName": "application_link",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1dd0a901-bc19-46eb-9076-e741ba87a2eb",
+      "name": "Store Opportunity in Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        0,
+        208
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "SmdMWAShQQcwTAgs",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "<__PLACEHOLDER_VALUE__Google Sheets Document ID__>"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Opportunities"
+        },
+        "options": {}
+      },
+      "id": "d644cc5b-6428-419e-ad62-7e5cf8b001c7",
+      "name": "Read Opportunities from Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        304
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "SmdMWAShQQcwTAgs",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Is it an Opportunity?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Email Data": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Email Data with Classification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Prepare Email Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it an Opportunity?": {
+      "main": [
+        [
+          {
+            "node": "Merge Email Data with Classification",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Email Data with Classification": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Store Opportunity in Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Website Webhook": {
+      "main": [
+        [
+          {
+            "node": "Read Opportunities from Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Opportunities from Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Generate HTML Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate HTML Page": {
+      "main": [
+        [
+          {
+            "node": "Display Website",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Opportunity in Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Read Opportunities from Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "7ecff048-9735-47e8-8648-e70dd36820d6",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d7513118c964bb2e404e8fe9688c100b720e1481599138f2e1e86d68d044a23f"
+  },
+  "id": "tJr3lt2hmnOXGtj4",
+  "tags": []
+}
